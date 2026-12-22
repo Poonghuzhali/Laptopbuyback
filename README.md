@@ -1,0 +1,73 @@
+# Lappify Admin
+
+Laptop buyback admin gateway. React (Vite) on port **5173**, Django REST on port **8000**, MySQL database **`lappify_admin_db`**.
+
+Default login: `admin` / `admin123`. Remember me stores the JWT refresh token in `localStorage`. Leaving it unchecked stores the session in `sessionStorage`.
+
+## 1. MySQL
+
+Create the database (root with an empty password matches the defaults in `backend/config/settings.py`):
+
+```sql
+CREATE DATABASE lappify_admin_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+```powershell
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -h 127.0.0.1 -e "CREATE DATABASE IF NOT EXISTS lappify_admin_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+```
+
+Override the connection with `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, and `DB_PORT` if needed. The app uses PyMySQL, so a C compiler for `mysqlclient` is not required.
+
+If nothing is listening on port 3306, start the local MySQL 8.4 instance prepared for this project:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\start-mysql.ps1
+```
+
+## 2. Backend
+
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver 0.0.0.0:8000
+```
+
+(Optional) Run `python manage.py seed_data` only if you want sample demo data instead of adding records dynamically.
+
+## 3. Web Admin Frontend
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://127.0.0.1:5173 . The API base URL defaults to `http://127.0.0.1:8000`. Set `VITE_API_URL` to point elsewhere.
+
+## 4. Mobile App (`lappify-mobile`)
+
+```powershell
+cd lappify-mobile
+npm install
+npx expo start
+```
+
+Expo Metro runs on port **8081** (web preview on http://localhost:8081 or scan the QR code in Expo Go on the same Wi-Fi). The mobile app resolves `http://<host>:8000` automatically from Expo or `http://10.0.2.2:8000` on Android emulator.
+
+## Deploy (GitHub + Render)
+
+1. Push this repo to [Poonghuzhali/Laptopbuyback](https://github.com/Poonghuzhali/Laptopbuyback).
+2. In [Render](https://dashboard.render.com/), open **Blueprints** → **New Blueprint Spec** and select the repo. Render applies `render.yaml` (PostgreSQL API + static admin UI).
+3. After the first deploy, open the **lappify-api** service → **Environment** and copy `ADMIN_PASSWORD` (default login user is `admin`). Optional demo data: open the API shell and run `python manage.py seed_data` once.
+
+Production API uses PostgreSQL on Render; local development still uses MySQL as above.
+
+## What you can do
+
+- Sign in, show or hide the password, and reset it from **Forgot password?**
+- Dashboard KPIs, donut chart, and purchase trend read from MySQL. The period filter reloads the trend. The row menu can view a request, change its status, assign an employee, revise the price, or delete it. Each of those writes an activity row and refreshes the KPIs.
+- Sidebar routes cover Buyback (including Admin Review approve / reject / assign), Employees, Payments, Sellers, Inventory, Reports, and Settings.
+- Logout clears both token stores and returns to `/login`.
