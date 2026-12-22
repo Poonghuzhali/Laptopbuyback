@@ -54,8 +54,5 @@ services:
           envVarKey: RENDER_EXTERNAL_URL
     routes:
       - type: rewrite
-        source: /api-config.json
-        destination: /api-config.json
-      - type: rewrite
         source: /*
         destination: /index.html
