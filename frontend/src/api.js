@@ -1,7 +1,6 @@
 import axios from 'axios'
 
 const viteApi = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
-const baseURL = viteApi || (import.meta.env.DEV ? '' : '')
 
 export function readSession() {
   for (const store of [localStorage, sessionStorage]) {
@@ -42,7 +41,42 @@ function updateAccess(access) {
   store.setItem('access', access)
 }
 
-const api = axios.create({ baseURL })
+function currentBaseUrl() {
+  return (api.defaults.baseURL ?? '').replace(/\/$/, '')
+}
+
+const api = axios.create({ baseURL: viteApi || (import.meta.env.DEV ? '' : '') })
+
+export async function initApi() {
+  const baked = viteApi
+  if (baked) {
+    api.defaults.baseURL = baked
+    return baked
+  }
+
+  try {
+    const res = await fetch('/api-config.json', { cache: 'no-store' })
+    if (res.ok) {
+      const data = await res.json()
+      const fromFile = (data.apiUrl ?? '').replace(/\/$/, '')
+      if (fromFile) {
+        api.defaults.baseURL = fromFile
+        return fromFile
+      }
+    }
+  } catch {
+    /* local dev or first deploy */
+  }
+
+  if (import.meta.env.DEV) {
+    api.defaults.baseURL = ''
+    return ''
+  }
+
+  throw new Error(
+    'API URL is not configured. Deploy lappify-api first, then redeploy lappify-web (or set VITE_API_URL).',
+  )
+}
 
 api.interceptors.request.use((config) => {
   const token = currentAccess || readSession()?.access
@@ -70,7 +104,8 @@ api.interceptors.response.use(
       const session = readSession()
       if (!session) return Promise.reject(error)
       try {
-        refreshing = refreshing || axios.post(`${baseURL}/api/auth/refresh/`, { refresh: session.refresh })
+        const base = currentBaseUrl()
+        refreshing = refreshing || axios.post(`${base}/api/auth/refresh/`, { refresh: session.refresh })
         const { data } = await refreshing
         refreshing = null
         updateAccess(data.access)

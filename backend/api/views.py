@@ -51,6 +51,14 @@ from .services import (
 WORKFLOW_LABELS = dict(BuybackRequest.WORKFLOW_CHOICES)
 
 
+class HealthView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        return Response({'status': 'ok'})
+
+
 def initials_of(name):
     parts = [p for p in (name or '').split() if p]
     if len(parts) >= 2:

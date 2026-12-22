@@ -17,6 +17,7 @@ from .mobile import (
 )
 from .views import (
     ActivityListView,
+    HealthView,
     BuybackDetailView,
     BuybackListCreateView,
     CompanyLogoView,
@@ -41,6 +42,7 @@ from .views import (
 )
 
 urlpatterns = [
+    path('health/', HealthView.as_view()),
     path('auth/login/', LoginView.as_view()),
     path('auth/mobile-login/', MobileLoginView.as_view()),
     path('auth/vendor-send-otp/', VendorSendOtpView.as_view()),
