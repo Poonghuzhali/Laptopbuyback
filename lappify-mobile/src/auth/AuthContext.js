@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
-import { api, setAuthToken } from '../api';
+import { api, initApiBase, setAuthToken } from '../api';
 import { deleteItem, getItem, setItem } from '../storage';
 
 const AuthContext = createContext(null);
@@ -24,6 +24,7 @@ export function AuthProvider({ children }) {
     let alive = true;
     (async () => {
       try {
+        await initApiBase();
         const access = await getItem('accessToken');
         const refresh = await getItem('refreshToken');
         const role = await getItem('userRole');
@@ -62,6 +63,7 @@ export function AuthProvider({ children }) {
     session,
     needsKyc,
     async login(role, identifier, password) {
+      await initApiBase();
       const { data } = await api.post('/api/auth/mobile-login/', { role, identifier, password });
       const next = await persistSession(data);
       setNeedsKyc(false);

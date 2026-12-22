@@ -23,12 +23,17 @@ class Command(BaseCommand):
                 'is_superuser': True,
             },
         )
+        user.role = 'Administrator'
+        user.account_type = 'administrator'
+        user.is_staff = True
+        user.is_superuser = True
+        user.is_active = True
+        user.set_password(password)
+        user.save()
         if created:
-            user.set_password(password)
-            user.save()
-            self.stdout.write(self.style.SUCCESS(f'Created admin user (password from ADMIN_PASSWORD).'))
+            self.stdout.write(self.style.SUCCESS('Created admin user; password set from ADMIN_PASSWORD.'))
         else:
-            self.stdout.write('Admin user already exists.')
+            self.stdout.write(self.style.SUCCESS('Admin password synced from ADMIN_PASSWORD.'))
 
         if not CompanyProfile.objects.exists():
             CompanyProfile.objects.create(

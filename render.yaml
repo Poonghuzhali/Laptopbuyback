@@ -25,7 +25,9 @@ services:
       - key: DJANGO_DEBUG
         value: "0"
       - key: ADMIN_PASSWORD
-        generateValue: true
+        value: admin123
+      - key: SEED_ON_DEPLOY
+        value: "1"
       - key: FRONTEND_URL
         fromService:
           type: web

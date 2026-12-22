@@ -5,18 +5,64 @@ import { Platform } from 'react-native';
 import { getItem, setItem } from './storage';
 
 let authToken = '';
+let baseOverride = '';
 
-export function setAuthToken(token) {
-  authToken = token || '';
-}
-
-export function resolveApiUrl() {
-  if (process.env.EXPO_PUBLIC_API_URL) return process.env.EXPO_PUBLIC_API_URL.replace(/\/$/, '');
+function localDevApiUrl() {
   const hostUri = Constants.expoGoConfig?.debuggerHost || Constants.expoConfig?.hostUri || '';
   const host = hostUri.split(':')[0];
   if (host) return `http://${host}:8000`;
   if (Platform.OS === 'android') return 'http://10.0.2.2:8000';
   return 'http://127.0.0.1:8000';
+}
+
+function configuredApiUrl() {
+  const fromExtra = Constants.expoConfig?.extra?.apiUrl || '';
+  const fromEnv = process.env.EXPO_PUBLIC_API_URL || '';
+  return (fromExtra || fromEnv).replace(/\/$/, '');
+}
+
+function configuredAdminUrl() {
+  const fromExtra = Constants.expoConfig?.extra?.adminUrl || '';
+  const fromEnv = process.env.EXPO_PUBLIC_ADMIN_URL || '';
+  return (fromExtra || fromEnv).replace(/\/$/, '');
+}
+
+export async function initApiBase() {
+  if (baseOverride) return baseOverride;
+
+  const direct = configuredApiUrl();
+  if (direct) {
+    baseOverride = direct;
+    return baseOverride;
+  }
+
+  const adminUrl = configuredAdminUrl();
+  if (adminUrl) {
+    try {
+      const res = await fetch(`${adminUrl}/api-config.json`, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        const apiUrl = (data.apiUrl || '').replace(/\/$/, '');
+        if (apiUrl) {
+          baseOverride = apiUrl;
+          return baseOverride;
+        }
+      }
+    } catch {
+      /* fall through to local dev */
+    }
+  }
+
+  baseOverride = localDevApiUrl();
+  return baseOverride;
+}
+
+export function resolveApiUrl() {
+  return baseOverride || configuredApiUrl() || localDevApiUrl();
+}
+
+export function setAuthToken(token) {
+  authToken = token || '';
 }
 
 export const api = axios.create({ timeout: 20000 });

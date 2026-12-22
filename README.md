@@ -61,7 +61,21 @@ Expo Metro runs on port **8081** (web preview on http://localhost:8081 or scan t
 
 1. Push this repo to [Poonghuzhali/Laptopbuyback](https://github.com/Poonghuzhali/Laptopbuyback).
 2. In [Render](https://dashboard.render.com/), open **Blueprints** → **New Blueprint Spec** and select the repo. Render applies `render.yaml` (PostgreSQL API + static admin UI).
-3. After the first deploy, open the **lappify-api** service → **Environment** and copy `ADMIN_PASSWORD` (default login user is `admin`). Optional demo data: open the API shell and run `python manage.py seed_data` once.
+3. Wait for **lappify-api** and **lappify-web** to finish deploying (push to `main` triggers rebuilds).
+
+**Web admin (Render):** `admin` / `admin123`
+
+**Mobile (Expo Go)** — from `lappify-mobile`:
+
+```powershell
+copy .env.example .env
+# Edit .env: set EXPO_PUBLIC_ADMIN_URL to your lappify-web URL (auto-loads API from /api-config.json)
+# Or set EXPO_PUBLIC_API_URL to your lappify-api URL directly.
+npm install
+npx expo start
+```
+
+Demo mobile logins (after deploy): **vendor** `vendor@lappify.demo` / `demo123`, **employee** `field.demo` / `demo123`.
 
 Production API uses PostgreSQL on Render; local development still uses MySQL as above.
 
