@@ -1,3 +1,5 @@
+from unittest.mock import MagicMock, patch
+
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
@@ -177,6 +179,34 @@ class BackendRectificationTests(APITestCase):
         )
         self.assertEqual(reg_res.status_code, 201)
         self.assertEqual(reg_res.data['role'], 'vendor')
+
+    @override_settings(
+        BREVO_API_KEY='xkeysib-test-key',
+        DEFAULT_FROM_EMAIL='Vetri Buyback <verified@example.com>',
+        EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend',
+        EMAIL_HOST='',
+    )
+    @patch('api.email_brevo.urllib.request.urlopen')
+    def test_vendor_send_otp_uses_brevo_when_configured(self, mock_urlopen):
+        mock_resp = MagicMock()
+        mock_resp.__enter__ = MagicMock(return_value=mock_resp)
+        mock_resp.__exit__ = MagicMock(return_value=False)
+        mock_resp.status = 201
+        mock_resp.read = MagicMock(return_value=b'{}')
+        mock_urlopen.return_value = mock_resp
+
+        res = self.client.post(
+            '/api/auth/vendor-send-otp/',
+            {
+                'name': 'New Vendor',
+                'email': 'brevo-otp@example.com',
+                'phone': '9876543213',
+                'password': 'StrongPassword123',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(EmailOtp.objects.filter(email='brevo-otp@example.com').exists())
 
     @override_settings(
         EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend',

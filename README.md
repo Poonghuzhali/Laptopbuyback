@@ -79,6 +79,25 @@ Demo mobile logins (after deploy): **vendor** `vendor@lappify.demo` / `demo123`,
 
 Production API uses PostgreSQL on Render; local development still uses MySQL as above.
 
+### Mobile vendor sign-up (verification email)
+
+New vendor registration sends a **6-digit code by email**.
+
+**Render free plan:** outbound **SMTP on ports 587 and 465 is blocked**, so Gmail SMTP will fail even with correct credentials. Use **Brevo over HTTPS** instead:
+
+1. In [Brevo](https://app.brevo.com) → **SMTP & API → API keys**, create an API key (`xkeysib-…`).
+2. In **Senders & IP**, verify the email address you will send from.
+3. On **Render → lappify-api → Environment**, set:
+   - `BREVO_API_KEY` = your `xkeysib-…` key (paste once in Render only — never commit it to git)
+   - `DEFAULT_FROM_EMAIL` = same verified sender (e.g. `Vetri Buyback <you@yourdomain.com>`)
+4. Deploy the latest API code and redeploy **lappify-api**.
+
+**Local development:** add `BREVO_API_KEY` and `DEFAULT_FROM_EMAIL` to `backend/.env`, or keep Gmail SMTP and leave `BREVO_API_KEY` empty.
+
+**Paid Render instance:** you may use Gmail SMTP on port 587 instead of Resend.
+
+Until email works, test with the demo vendor: `vendor@lappify.demo` / `demo123`.
+
 ## What you can do
 
 - Sign in, show or hide the password, and reset it from **Forgot password?**

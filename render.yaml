@@ -39,6 +39,24 @@ services:
           type: web
           name: lappify-web
           envVarKey: RENDER_EXTERNAL_URL
+      # Required for mobile vendor sign-up OTP emails (set values in Render dashboard; do not commit passwords).
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_USE_TLS
+        value: "1"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      # Brevo HTTPS email on Render free tier (Gmail SMTP ports 587/465 are blocked).
+      - key: BREVO_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
 
   - type: web
     name: lappify-web

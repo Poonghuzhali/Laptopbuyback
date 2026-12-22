@@ -12,6 +12,7 @@ export default {
       supportsTablet: true,
     },
     android: {
+      package: 'com.lappify.buyback',
       usesCleartextTraffic: true,
       adaptiveIcon: {
         backgroundColor: '#E6F4FE',
@@ -27,6 +28,10 @@ export default {
     extra: {
       apiUrl: process.env.EXPO_PUBLIC_API_URL ?? '',
       adminUrl: process.env.EXPO_PUBLIC_ADMIN_URL ?? '',
+      eas: {
+        projectId: '880ac9fa-f59d-4aa5-91de-f561a96fe14a',
+      },
     },
+    owner: 'poonghuzhali',
   },
 };

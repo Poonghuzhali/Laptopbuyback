@@ -13,7 +13,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .mailer import MailError, send_otp_email
+from .mail_errors import MailError
+from .mailer import send_otp_email
 from .models import ActivityLog, AdminUser, BuybackRequest, EmailOtp, Employee, Payment, Seller
 from .services import log_action, parse_non_negative_int
 
