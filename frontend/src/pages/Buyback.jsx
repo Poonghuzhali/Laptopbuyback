@@ -78,7 +78,7 @@ function specsMatch(row) {
 }
 
 export default function Buyback() {
-  const { bump } = useRefresh()
+  const { tick, bump } = useRefresh()
   const [tab, setTab] = useState('all')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('all')
@@ -120,7 +120,7 @@ export default function Buyback() {
       .catch((err) => setError(errorText(err, 'Could not load buyback requests.')))
   }
 
-  useEffect(() => { load() }, [tab, search, status, dateFrom, dateTo, page, pageSize])
+  useEffect(() => { load() }, [tab, search, status, dateFrom, dateTo, page, pageSize, tick])
   useEffect(() => {
     if (tab !== 'admin_review') return undefined
     const timer = setInterval(load, 20000)

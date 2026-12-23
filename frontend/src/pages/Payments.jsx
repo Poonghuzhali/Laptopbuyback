@@ -8,7 +8,7 @@ import { errorText, formatDate, inr, inrCompact } from '../format'
 const empty = { seller_name: '', request_id: '', amount: '', method: 'NEFT', status: 'pending' }
 
 export default function Payments() {
-  const { bump } = useRefresh()
+  const { tick, bump } = useRefresh()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('all')
   const [page, setPage] = useState(1)
@@ -22,7 +22,7 @@ export default function Payments() {
       .then(({ data }) => { setPayload(data); setError('') })
       .catch((err) => setError(errorText(err, 'Could not load payments.')))
   }
-  useEffect(() => { load() }, [search, status, page])
+  useEffect(() => { load() }, [search, status, page, tick])
 
   const markPaid = async (row) => {
     await api.patch(`/api/payments/${row.id}/`, { status: 'paid' })

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Mail, Phone, Search, X } from 'lucide-react'
 import api from '../api'
+import { useRefresh } from '../auth'
 import { Avatar, Modal, PageButtons, Pill, SoftBadge } from '../components/ui'
 import { errorText, formatDate, formatTime } from '../format'
 
@@ -8,6 +9,7 @@ const KYC = { approved: ['green', 'KYC Approved'], pending: ['orange', 'KYC Pend
 const LATEST = { active: ['amber', 'Active Request'], completed: ['green', 'Completed'], rejected: ['red', 'Rejected'] }
 
 export default function Sellers() {
+  const { tick } = useRefresh()
   const [search, setSearch] = useState('')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
@@ -21,7 +23,7 @@ export default function Sellers() {
       .then(({ data }) => { setPayload(data); setError('') })
       .catch((err) => setError(errorText(err, 'Could not load sellers.')))
   }
-  useEffect(() => { load() }, [search, dateFrom, dateTo, page])
+  useEffect(() => { load() }, [search, dateFrom, dateTo, page, tick])
 
   const open = async (row) => {
     const { data } = await api.get(`/api/sellers/${row.id}/`)

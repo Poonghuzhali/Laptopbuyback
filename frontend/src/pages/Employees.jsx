@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Check, Loader2, Plus } from 'lucide-react'
 import api from '../api'
+import { useRefresh } from '../auth'
 import { ActionMenu, Field, Modal, PageButtons, PrimaryButton, SelectField, SoftBadge, TextField } from '../components/ui'
 import { errorText } from '../format'
 
 const empty = { name: '', email: '', phone: '', role: 'Field Executive', availability: 'available', username: '', password: '' }
 
 export default function Employees() {
+  const { tick } = useRefresh()
   const [page, setPage] = useState(1)
   const [payload, setPayload] = useState(null)
   const [error, setError] = useState('')
@@ -19,7 +21,7 @@ export default function Employees() {
       .then(({ data }) => { setPayload(data); setError('') })
       .catch((err) => setError(errorText(err, 'Could not load employees.')))
   }
-  useEffect(() => { load() }, [page])
+  useEffect(() => { load() }, [page, tick])
 
   const save = async () => {
     try {

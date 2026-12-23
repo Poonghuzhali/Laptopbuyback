@@ -1,6 +1,4 @@
 import re
-import secrets
-from datetime import timedelta
 
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -13,12 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from django.conf import settings as django_settings
-
-from .email_from import is_free_mailbox_domain
-from .mail_errors import MailError
-from .mailer import send_otp_email
-from .models import ActivityLog, AdminUser, BuybackRequest, EmailOtp, Employee, Payment, Seller
+from .models import ActivityLog, AdminUser, BuybackRequest, Employee, Payment, Seller
 from .services import log_action, parse_non_negative_int
 
 
@@ -181,11 +174,34 @@ def create_portal_user(*, username, password, name, email, phone, account_type, 
     return user
 
 
+EMAIL_PATTERN = re.compile(r'^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$')
+INDIAN_MOBILE = re.compile(r'^[6-9]\d{9}$')
+
+
 def check_password_length(password):
     if len(password or '') < 6:
         return 'Password must be at least 6 characters.'
     try:
         validate_password(password)
+    except DjangoValidationError as exc:
+        return ' '.join(exc.messages)
+    return ''
+
+
+def check_vendor_password(password):
+    value = password or ''
+    if len(value) < 8:
+        return 'Password must be at least 8 characters.'
+    if not re.search(r'[A-Z]', value):
+        return 'Password must include at least one uppercase letter.'
+    if not re.search(r'[a-z]', value):
+        return 'Password must include at least one lowercase letter.'
+    if not re.search(r'\d', value):
+        return 'Password must include at least one number.'
+    if not re.search(r'[^A-Za-z0-9]', value):
+        return 'Password must include at least one special character (!@#$%^&* etc.).'
+    try:
+        validate_password(value)
     except DjangoValidationError as exc:
         return ' '.join(exc.messages)
     return ''
@@ -220,24 +236,32 @@ class MobileLoginView(APIView):
         return Response(issue_tokens(user, role, profile))
 
 
-def _vendor_signup_error(name, email, phone, password):
-    if not name:
-        return 'Full name is required.'
+def _vendor_signup_error(name, email, phone, password, confirm_password=None):
+    if len((name or '').strip()) < 2 or not re.search(r'[A-Za-z]', name or ''):
+        return 'Enter your full name.'
     try:
         validate_email(email)
     except DjangoValidationError:
         return 'Enter a valid email address.'
-    if len(digits_only(phone)) < 10:
-        return 'Enter a valid phone number.'
-    password_error = check_password_length(password)
+    if not EMAIL_PATTERN.match(email or ''):
+        return 'Enter a valid email address (example: name@gmail.com).'
+    mobile = digits_only(phone)
+    if len(mobile) == 12 and mobile.startswith('91'):
+        mobile = mobile[2:]
+    if not INDIAN_MOBILE.match(mobile):
+        return 'Enter a valid 10-digit Indian mobile number.'
+    password_error = check_vendor_password(password)
     if password_error:
         return password_error
+    if confirm_password is not None and confirm_password != '' and confirm_password != password:
+        return 'Passwords do not match.'
     if AdminUser.objects.filter(username__iexact=email).exists() or AdminUser.objects.filter(email__iexact=email).exclude(account_type='vendor').exists():
         return 'An account with this email already exists.'
     return ''
 
 
 class VendorSendOtpView(APIView):
+    """Older APKs still call this. OTP is no longer required."""
     permission_classes = [AllowAny]
     authentication_classes = []
 
@@ -246,49 +270,15 @@ class VendorSendOtpView(APIView):
         email = (request.data.get('email') or '').strip().lower()
         phone = (request.data.get('phone') or '').strip()
         password = request.data.get('password') or ''
-        problem = _vendor_signup_error(name, email, phone, password)
+        confirm = request.data.get('confirm_password')
+        problem = _vendor_signup_error(name, email, phone, password, confirm)
         if problem:
             return Response({'detail': problem}, status=400)
-
-        recent = EmailOtp.objects.filter(
-            email__iexact=email,
-            purpose='vendor_register',
-            created_at__gt=timezone.now() - timedelta(seconds=45),
-        ).exists()
-        if recent:
-            return Response({'detail': 'Please wait a moment before requesting another code.'}, status=429)
-
-        code = f'{secrets.randbelow(1000000):06d}'
-        record = EmailOtp.objects.create(
-            email=email,
-            code=code,
-            purpose='vendor_register',
-            expires_at=timezone.now() + timedelta(minutes=10),
-        )
-        try:
-            send_otp_email(email, name, code)
-        except MailError as exc:
-            record.delete()
-            return Response({'detail': str(exc)}, status=502)
-        EmailOtp.objects.filter(email__iexact=email, purpose='vendor_register', used=False).exclude(pk=record.pk).update(used=True)
-        reveal = getattr(django_settings, 'OTP_INCLUDE_IN_RESPONSE', True) or is_free_mailbox_domain(
-            getattr(django_settings, 'DEFAULT_FROM_EMAIL', '')
-        )
-        payload = {
-            'detail': (
-                f'Your verification code is {code}. Enter it in the app. Gmail often does not show this mail; use the code on screen.'
-                if reveal
-                else 'Verification code sent to your email.'
-            ),
+        return Response({
+            'detail': 'OTP is not required. Create the account with a valid email and password.',
+            'otp_required': False,
             'email': email,
-            'inbox_hint': (
-                'If the mail is missing, check Spam and Promotions. Mail from a Gmail sender via Brevo often arrives '
-                'from an address like *@t-sender-sib.com, not from Gmail.'
-            ),
-        }
-        if reveal:
-            payload['code'] = code
-        return Response(payload)
+        })
 
 
 class VendorRegisterView(APIView):
@@ -300,19 +290,10 @@ class VendorRegisterView(APIView):
         email = (request.data.get('email') or '').strip().lower()
         phone = (request.data.get('phone') or '').strip()
         password = request.data.get('password') or ''
-        otp = (request.data.get('otp') or '').strip()
-        problem = _vendor_signup_error(name, email, phone, password)
+        confirm = request.data.get('confirm_password')
+        problem = _vendor_signup_error(name, email, phone, password, confirm)
         if problem:
             return Response({'detail': problem}, status=400)
-        if not otp:
-            return Response({'detail': 'Enter the verification code sent to your email.'}, status=400)
-        record = (
-            EmailOtp.objects.filter(email__iexact=email, purpose='vendor_register', used=False, expires_at__gt=timezone.now())
-            .order_by('-created_at')
-            .first()
-        )
-        if record is None or record.code != otp:
-            return Response({'detail': 'That verification code is incorrect or has expired.'}, status=400)
         if AdminUser.objects.filter(username__iexact=email).exists() or AdminUser.objects.filter(email__iexact=email).exclude(account_type='vendor').exists():
             return Response({'detail': 'An account with this email already exists.'}, status=400)
 
@@ -335,14 +316,15 @@ class VendorRegisterView(APIView):
 
         try:
             with transaction.atomic():
-                record.used = True
-                record.save(update_fields=['used'])
+                mobile = digits_only(phone)
+                if len(mobile) == 12 and mobile.startswith('91'):
+                    mobile = mobile[2:]
                 user = create_portal_user(
                     username=email,
                     password=password,
                     name=name,
                     email=email,
-                    phone=phone,
+                    phone=mobile,
                     account_type='vendor',
                     role_label='Vendor',
                 )
@@ -353,7 +335,7 @@ class VendorRegisterView(APIView):
                         initials=initials_of(name),
                         avatar_color='#F25C19',
                         email=email,
-                        phone=phone,
+                        phone=mobile,
                         reference_id=next_code('LAP-', Seller.objects.values_list('reference_id', flat=True), start=1),
                         kyc_status='pending',
                         latest_request_status='active',
@@ -364,8 +346,9 @@ class VendorRegisterView(APIView):
                     seller.name = name
                     seller.initials = initials_of(name)
                     seller.email = email
-                    seller.phone = phone
+                    seller.phone = mobile
                     seller.listed = True
+                    seller.last_activity = timezone.now()
                     if seller.kyc_status not in ('approved', 'rejected'):
                         seller.kyc_status = 'pending'
                     seller.save()

@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react'
 import { Area, AreaChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Loader2 } from 'lucide-react'
 import api from '../api'
+import { useRefresh } from '../auth'
 import { CHART_COLORS, errorText, inrCompact } from '../format'
 
 export default function Reports() {
+  const { tick } = useRefresh()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => {
     api.get('/api/reports/summary/').then(({ data: payload }) => setData(payload)).catch((err) => setError(errorText(err, 'Could not load reports.')))
-  }, [])
+  }, [tick])
   if (error) return <p className="text-rose-600">{error}</p>
   if (!data) return <div className="grid h-40 place-items-center text-slate-400"><Loader2 className="animate-spin" /></div>
   const slices = data.status_distribution.map((row) => ({ ...row, fill: CHART_COLORS[row.key] }))

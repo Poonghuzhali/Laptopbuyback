@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Box, Download, Loader2, Plus, Printer, Search, ShieldCheck } from 'lucide-react'
 import api, { downloadCsv } from '../api'
+import { useRefresh } from '../auth'
 import { Field, Modal, PageButtons, PrimaryButton, TextField } from '../components/ui'
 import { errorText, formatDate, formatTime, inr, inrCompact } from '../format'
 
@@ -14,6 +15,7 @@ const STATUS_LABEL = {
 const empty = { brand: '', model: '', specs: '', price: '', seller_name: '', seller_phone: '', seller_ref: '' }
 
 export default function Inventory() {
+  const { tick } = useRefresh()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('all')
   const [page, setPage] = useState(1)
@@ -34,7 +36,7 @@ export default function Inventory() {
       })
       .catch((err) => setError(errorText(err, 'Could not load inventory.')))
   }
-  useEffect(() => { load() }, [search, status, page])
+  useEffect(() => { load() }, [search, status, page, tick])
 
   const summary = payload?.summary
   const start = payload ? (page - 1) * 5 + (payload.results.length ? 1 : 0) : 0

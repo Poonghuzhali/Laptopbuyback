@@ -56,20 +56,7 @@ class HealthView(APIView):
     authentication_classes = []
 
     def get(self, request):
-        from django.conf import settings
-
-        brevo = bool((getattr(settings, 'BREVO_API_KEY', '') or '').strip())
-        resend = bool((getattr(settings, 'RESEND_API_KEY', '') or '').strip())
-        smtp_host = bool((getattr(settings, 'EMAIL_HOST', '') or '').strip())
-        if brevo:
-            otp_delivery = 'brevo'
-        elif resend:
-            otp_delivery = 'resend'
-        elif smtp_host:
-            otp_delivery = 'smtp'
-        else:
-            otp_delivery = 'unconfigured'
-        return Response({'status': 'ok', 'otp_delivery': otp_delivery})
+        return Response({'status': 'ok', 'registration': 'email-password', 'otp_required': False})
 
 
 def initials_of(name):
@@ -609,7 +596,7 @@ class EmployeeDetailView(APIView):
 
 class SellerListCreateView(APIView):
     def get(self, request):
-        qs = Seller.objects.filter(listed=True)
+        qs = Seller.objects.filter(listed=True).order_by('-last_activity', '-id')
         search = (request.query_params.get('search') or '').strip()
         if search:
             qs = qs.filter(

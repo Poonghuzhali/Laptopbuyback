@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import api, { clearSession, readSession, writeSession } from './api'
 
 const AuthContext = createContext(null)
@@ -9,6 +9,12 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(existing?.user || null)
   const [tick, setTick] = useState(0)
   const bump = useCallback(() => setTick((value) => value + 1), [])
+
+  useEffect(() => {
+    if (!user) return undefined
+    const timer = setInterval(() => setTick((value) => value + 1), 8000)
+    return () => clearInterval(timer)
+  }, [user])
 
   const login = useCallback(async (username, password, remember) => {
     const { data } = await api.post('/api/auth/login/', { username, password })

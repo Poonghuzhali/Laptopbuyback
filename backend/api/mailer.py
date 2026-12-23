@@ -49,7 +49,7 @@ def send_otp_email(email, name, code):
             raise MailError(
                 'Set DEFAULT_FROM_EMAIL on Render → lappify-api → Environment (must be a sender verified in Brevo).'
             )
-        send_via_brevo(brevo_key, from_email, email, subject, text_body, html_body)
+        send_via_brevo(brevo_key, from_email, email, subject, text_body, html_body, to_name=name)
         return
 
     if not settings.DEBUG and not brevo_key and not resend_key:

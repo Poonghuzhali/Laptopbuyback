@@ -47,11 +47,11 @@ services:
       - key: EMAIL_USE_TLS
         value: "1"
       - key: EMAIL_HOST_USER
-        sync: false
+        value: poonghuzhaliselvan@gmail.com
       - key: EMAIL_HOST_PASSWORD
         sync: false
       - key: DEFAULT_FROM_EMAIL
-        sync: false
+        value: "Vetri Buyback <poonghuzhaliselvan@gmail.com>"
       # Brevo HTTPS email on Render free tier (Gmail SMTP ports 587/465 are blocked).
       - key: BREVO_API_KEY
         sync: false

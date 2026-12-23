@@ -1,11 +1,8 @@
-from unittest.mock import MagicMock, patch
-
-from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from rest_framework.test import APITestCase
 
-from .models import AdminUser, BuybackRequest, EmailOtp, Employee, InventoryItem, Payment, Seller
+from .models import AdminUser, BuybackRequest, Employee, InventoryItem, Payment, Seller
 
 
 class BackendRectificationTests(APITestCase):
@@ -149,105 +146,89 @@ class BackendRectificationTests(APITestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data['count'], 2)
 
-    def test_vendor_send_otp_uses_django_email_backend_and_registers(self):
+    def test_vendor_register_with_valid_email_and_password(self):
         res = self.client.post(
-            '/api/auth/vendor-send-otp/',
-            {
-                'name': 'New Vendor',
-                'email': 'newvendor@example.com',
-                'phone': '9876543210',
-                'password': 'StrongPassword123',
-            },
-            format='json',
-        )
-        self.assertEqual(res.status_code, 200)
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, ['newvendor@example.com'])
-        otp_row = EmailOtp.objects.get(email='newvendor@example.com', used=False)
-        self.assertIn(otp_row.code, mail.outbox[0].body)
-
-        reg_res = self.client.post(
             '/api/auth/vendor-register/',
             {
                 'name': 'New Vendor',
                 'email': 'newvendor@example.com',
                 'phone': '9876543210',
-                'password': 'StrongPassword123',
-                'otp': otp_row.code,
+                'password': 'StrongPass123!',
+                'confirm_password': 'StrongPass123!',
             },
             format='json',
         )
-        self.assertEqual(reg_res.status_code, 201)
-        self.assertEqual(reg_res.data['role'], 'vendor')
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(res.data['role'], 'vendor')
+        self.assertEqual(res.data['user']['email'], 'newvendor@example.com')
+        seller = Seller.objects.get(email='newvendor@example.com')
+        self.assertTrue(seller.listed)
+        self.assertEqual(seller.phone, '9876543210')
 
-    @override_settings(
-        BREVO_API_KEY='xkeysib-test-key',
-        DEFAULT_FROM_EMAIL='Vetri Buyback <verified@example.com>',
-        EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend',
-        EMAIL_HOST='',
-    )
-    @patch('api.email_brevo.urllib.request.urlopen')
-    def test_vendor_send_otp_uses_brevo_when_configured(self, mock_urlopen):
-        mock_resp = MagicMock()
-        mock_resp.__enter__ = MagicMock(return_value=mock_resp)
-        mock_resp.__exit__ = MagicMock(return_value=False)
-        mock_resp.status = 201
-        mock_resp.read = MagicMock(return_value=b'{}')
-        mock_urlopen.return_value = mock_resp
+        self.client.force_authenticate(user=self.admin)
+        sellers = self.client.get('/api/sellers/')
+        emails = [row['email'] for row in sellers.data['results']]
+        self.assertIn('newvendor@example.com', emails)
 
+        login = self.client.post(
+            '/api/auth/mobile-login/',
+            {'role': 'vendor', 'identifier': 'newvendor@example.com', 'password': 'StrongPass123!'},
+            format='json',
+        )
+        self.assertEqual(login.status_code, 200)
+
+    def test_vendor_register_rejects_invalid_email_and_weak_password(self):
+        bad_email = self.client.post(
+            '/api/auth/vendor-register/',
+            {
+                'name': 'New Vendor',
+                'email': 'not-an-email',
+                'phone': '9876543210',
+                'password': 'StrongPass123!',
+            },
+            format='json',
+        )
+        self.assertEqual(bad_email.status_code, 400)
+
+        weak = self.client.post(
+            '/api/auth/vendor-register/',
+            {
+                'name': 'New Vendor',
+                'email': 'weakpass@example.com',
+                'phone': '9876543210',
+                'password': 'password',
+            },
+            format='json',
+        )
+        self.assertEqual(weak.status_code, 400)
+        self.assertIn('uppercase', weak.data['detail'].lower())
+
+        mismatch = self.client.post(
+            '/api/auth/vendor-register/',
+            {
+                'name': 'New Vendor',
+                'email': 'mismatch@example.com',
+                'phone': '9876543210',
+                'password': 'StrongPass123!',
+                'confirm_password': 'Different1!',
+            },
+            format='json',
+        )
+        self.assertEqual(mismatch.status_code, 400)
+
+    def test_vendor_send_otp_no_longer_required(self):
         res = self.client.post(
             '/api/auth/vendor-send-otp/',
             {
                 'name': 'New Vendor',
-                'email': 'brevo-otp@example.com',
-                'phone': '9876543213',
-                'password': 'StrongPassword123',
+                'email': 'legacyapk@example.com',
+                'phone': '9876543211',
+                'password': 'StrongPass123!',
             },
             format='json',
         )
         self.assertEqual(res.status_code, 200)
-        self.assertTrue(EmailOtp.objects.filter(email='brevo-otp@example.com').exists())
-        self.assertIn('code', res.data)
-        self.assertEqual(len(res.data['code']), 6)
-
-    @override_settings(
-        EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend',
-        EMAIL_HOST='',
-    )
-    def test_vendor_send_otp_requires_smtp_host(self):
-        res = self.client.post(
-            '/api/auth/vendor-send-otp/',
-            {
-                'name': 'New Vendor',
-                'email': 'smtpcheck@example.com',
-                'phone': '9876543211',
-                'password': 'StrongPassword123',
-            },
-            format='json',
-        )
-        self.assertEqual(res.status_code, 502)
-        self.assertIn('EMAIL_HOST', res.data['detail'])
-        self.assertFalse(EmailOtp.objects.filter(email='smtpcheck@example.com').exists())
-
-    @override_settings(
-        EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend',
-        EMAIL_HOST='smtp.gmail.com',
-        EMAIL_HOST_USER='',
-        EMAIL_HOST_PASSWORD='',
-    )
-    def test_vendor_send_otp_requires_smtp_credentials_for_remote_host(self):
-        res = self.client.post(
-            '/api/auth/vendor-send-otp/',
-            {
-                'name': 'New Vendor',
-                'email': 'smtpauth@example.com',
-                'phone': '9876543212',
-                'password': 'StrongPassword123',
-            },
-            format='json',
-        )
-        self.assertEqual(res.status_code, 502)
-        self.assertIn('EMAIL_HOST_USER', res.data['detail'])
+        self.assertFalse(res.data.get('otp_required', True))
 
     def test_dynamic_dashboard_empty_and_completed_flow(self):
         self.client.force_authenticate(user=self.admin)
