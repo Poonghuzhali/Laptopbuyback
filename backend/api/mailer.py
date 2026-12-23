@@ -26,17 +26,22 @@ def send_otp_email(email, name, code):
 
     safe_name = escape((name or 'there').strip() or 'there')
     safe_code = escape(str(code))
-    subject = 'Your Vetri Buyback verification code'
+    subject = f'{code} is your Vetri Buyback verification code'
     text_body = (
         f'Hello {(name or "there").strip() or "there"},\n\n'
         f'Your Vetri Buyback verification code is {code}.\n'
         'It expires in 10 minutes. If you did not request this, you can ignore this email.\n'
+        'If this is not in your inbox, check Spam and Promotions. The sender may look like *@t-sender-sib.com.\n'
     )
     html_body = (
+        '<html><body style="font-family:Arial,sans-serif;color:#111827">'
         f'<p>Hello {safe_name},</p>'
-        f'<p>Your Vetri Buyback verification code is '
-        f'<strong style="font-size:22px;letter-spacing:3px">{safe_code}</strong>.</p>'
+        f'<p>Your Vetri Buyback verification code is</p>'
+        f'<p style="font-size:28px;letter-spacing:6px;font-weight:700">{safe_code}</p>'
         '<p>It expires in 10 minutes. If you did not request this, you can ignore this email.</p>'
+        '<p style="color:#6B7280;font-size:13px">If you do not see this in Inbox, check Spam / Promotions. '
+        'Mail sent through Brevo from a Gmail address may appear from *@t-sender-sib.com.</p>'
+        '</body></html>'
     )
 
     if brevo_key:

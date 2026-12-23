@@ -150,11 +150,9 @@ for _raw in _extra_cors:
     if _o and _o not in CORS_ALLOWED_ORIGINS:
         CORS_ALLOWED_ORIGINS.append(_o)
 
-# Expo web and LAN devices call this API from changing origins during development.
-if DEBUG:
-    CORS_ALLOW_ALL_ORIGINS = True
-else:
-    CORS_ALLOW_ALL_ORIGINS = False
+# Native Android/iOS apps and Expo Go send varying origins; allow all so mobile and admin share this API.
+CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_CREDENTIALS = False
 
 CSRF_TRUSTED_ORIGINS = list(CORS_ALLOWED_ORIGINS)
 
@@ -189,3 +187,5 @@ EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '20'))
 # HTTPS email (recommended on Render free tier — SMTP ports 587/465 are blocked).
 BREVO_API_KEY = (os.getenv('BREVO_API_KEY', '') or os.getenv('SENDINBLUE_API_KEY', '')).strip()
 RESEND_API_KEY = os.getenv('RESEND_API_KEY', '').strip()
+# Gmail-as-sender via Brevo is often dropped by Gmail. Keep 1 so the app can show the code until a custom domain is used.
+OTP_INCLUDE_IN_RESPONSE = os.getenv('OTP_INCLUDE_IN_RESPONSE', '1') == '1'

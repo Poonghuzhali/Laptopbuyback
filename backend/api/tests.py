@@ -207,6 +207,8 @@ class BackendRectificationTests(APITestCase):
         )
         self.assertEqual(res.status_code, 200)
         self.assertTrue(EmailOtp.objects.filter(email='brevo-otp@example.com').exists())
+        self.assertIn('code', res.data)
+        self.assertEqual(len(res.data['code']), 6)
 
     @override_settings(
         EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend',

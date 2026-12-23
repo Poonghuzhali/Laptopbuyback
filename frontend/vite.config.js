@@ -7,7 +7,7 @@ function emitApiConfig() {
   return {
     name: 'emit-api-config',
     closeBundle() {
-      const apiUrl = (process.env.VITE_API_URL ?? '').replace(/\/$/, '')
+      const apiUrl = (process.env.VITE_API_URL || 'https://lappify-api.onrender.com').replace(/\/$/, '')
       writeFileSync(
         resolve(__dirname, 'dist/api-config.json'),
         `${JSON.stringify({ apiUrl }, null, 2)}\n`,

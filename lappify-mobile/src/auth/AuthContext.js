@@ -71,6 +71,7 @@ export function AuthProvider({ children }) {
       return next;
     },
     async register(form) {
+      await initApiBase();
       const { data } = await api.post('/api/auth/vendor-register/', form);
       const next = await persistSession(data);
       setNeedsKyc(true);

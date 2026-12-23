@@ -13,6 +13,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from django.conf import settings as django_settings
+
+from .email_from import is_free_mailbox_domain
 from .mail_errors import MailError
 from .mailer import send_otp_email
 from .models import ActivityLog, AdminUser, BuybackRequest, EmailOtp, Employee, Payment, Seller
@@ -268,7 +271,20 @@ class VendorSendOtpView(APIView):
             record.delete()
             return Response({'detail': str(exc)}, status=502)
         EmailOtp.objects.filter(email__iexact=email, purpose='vendor_register', used=False).exclude(pk=record.pk).update(used=True)
-        return Response({'detail': 'Verification code sent to your email.', 'email': email})
+        reveal = getattr(django_settings, 'OTP_INCLUDE_IN_RESPONSE', True) or is_free_mailbox_domain(
+            getattr(django_settings, 'DEFAULT_FROM_EMAIL', '')
+        )
+        payload = {
+            'detail': 'Verification code sent to your email.',
+            'email': email,
+            'inbox_hint': (
+                'If the mail is missing, check Spam and Promotions. Mail from a Gmail sender via Brevo often arrives '
+                'from an address like *@t-sender-sib.com, not from Gmail.'
+            ),
+        }
+        if reveal:
+            payload['code'] = code
+        return Response(payload)
 
 
 class VendorRegisterView(APIView):

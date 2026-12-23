@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# local APK copies (do not upload to EAS)
+*.apk
+expo-err.txt
+expo-log.txt

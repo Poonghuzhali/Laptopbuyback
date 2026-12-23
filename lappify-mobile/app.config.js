@@ -7,7 +7,7 @@ export default {
   expo: {
     name: 'Vetri Buyback',
     slug: 'lappify',
-    version: '1.0.0',
+    version: '1.0.2',
     orientation: 'portrait',
     icon: './assets/icon.png',
     userInterfaceStyle: 'light',
@@ -18,6 +18,7 @@ export default {
     android: {
       package: 'com.lappify.buyback',
       usesCleartextTraffic: true,
+      permissions: ['INTERNET', 'ACCESS_NETWORK_STATE'],
       adaptiveIcon: {
         backgroundColor: '#E6F4FE',
         foregroundImage: './assets/android-icon-foreground.png',

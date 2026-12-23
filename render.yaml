@@ -55,6 +55,8 @@ services:
       # Brevo HTTPS email on Render free tier (Gmail SMTP ports 587/465 are blocked).
       - key: BREVO_API_KEY
         sync: false
+      - key: OTP_INCLUDE_IN_RESPONSE
+        value: "1"
       - key: RESEND_API_KEY
         sync: false
 
@@ -71,6 +73,9 @@ services:
           name: lappify-api
           envVarKey: RENDER_EXTERNAL_URL
     routes:
+      - type: rewrite
+        source: /api-config.json
+        destination: /api-config.json
       - type: rewrite
         source: /*
         destination: /index.html

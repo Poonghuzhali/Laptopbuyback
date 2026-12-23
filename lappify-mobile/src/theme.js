@@ -43,6 +43,11 @@ export function errorText(error, fallback) {
   const detail = error?.response?.data?.detail;
   if (typeof detail === 'string' && detail) return detail;
   if (Array.isArray(detail)) return detail.map((item) => item?.toString?.() || '').filter(Boolean).join(' ');
-  if (error?.message === 'Network Error') return 'Cannot reach the Vetri Buyback server. Start Django on port 8000 and try again.';
+  if (error?.code === 'ECONNABORTED' || error?.message?.includes('timeout')) {
+    return 'The live server is waking up. Wait about 30 seconds and try again.';
+  }
+  if (error?.message === 'Network Error') {
+    return 'Cannot reach the live Vetri Buyback API. Use mobile data/Wi‑Fi and the latest APK (this app talks to Render, not localhost:8000).';
+  }
   return fallback;
 }

@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const viteApi = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
+const viteApi = (import.meta.env.VITE_API_URL || 'https://lappify-api.onrender.com').replace(/\/$/, '')
 
 export function readSession() {
   for (const store of [localStorage, sessionStorage]) {

@@ -7,7 +7,6 @@ import { Eye, EyeOff, Lock, Mail, Phone, UserRound } from 'lucide-react-native';
 
 import { api } from '../api';
 import { useAuth } from '../auth/AuthContext';
-import { WhatsAppButton } from '../components/WhatsAppButton';
 import { Logo, PrimaryButton, TextField } from '../components/ui';
 import { colors, errorText } from '../theme';
 
@@ -43,9 +42,21 @@ export default function VendorRegisterScreen({ navigation }) {
     }
     setSending(true);
     try {
-      const { data } = await api.post('/api/auth/vendor-send-otp/', payload());
-      setOtpSentTo(data.email || form.email.trim());
-      setInfo(`Verification code sent to ${data.email || form.email.trim()}.`);
+      const { data } = await api.post('/api/auth/vendor-send-otp/', payload(), { timeout: 90000 });
+      const sentTo = data.email || form.email.trim();
+      setOtpSentTo(sentTo);
+      if (data.code) {
+        setOtp(String(data.code));
+        setInfo(
+          `Code for ${sentTo}: ${data.code}. Enter it below (also check Spam — mail may come from *@t-sender-sib.com, not Gmail).`,
+        );
+      } else {
+        setInfo(
+          data.inbox_hint
+            ? `Verification code sent to ${sentTo}. ${data.inbox_hint}`
+            : `Verification code sent to ${sentTo}.`,
+        );
+      }
     } catch (err) {
       setError(errorText(err, 'Could not send the verification code.'));
     } finally {
@@ -126,7 +137,6 @@ export default function VendorRegisterScreen({ navigation }) {
               />
               <View style={{ height: 10 }} />
               <PrimaryButton label="Create Account" onPress={submit} loading={loading} color={colors.indigo} />
-              <WhatsAppButton />
               <Text style={styles.footer}>
                 Already have an account?{' '}
                 <Text style={styles.link} onPress={() => navigation.navigate('Login', { role: 'vendor' })}>Login</Text>
