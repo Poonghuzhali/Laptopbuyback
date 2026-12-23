@@ -275,7 +275,11 @@ class VendorSendOtpView(APIView):
             getattr(django_settings, 'DEFAULT_FROM_EMAIL', '')
         )
         payload = {
-            'detail': 'Verification code sent to your email.',
+            'detail': (
+                f'Your verification code is {code}. Enter it in the app. Gmail often does not show this mail; use the code on screen.'
+                if reveal
+                else 'Verification code sent to your email.'
+            ),
             'email': email,
             'inbox_hint': (
                 'If the mail is missing, check Spam and Promotions. Mail from a Gmail sender via Brevo often arrives '
