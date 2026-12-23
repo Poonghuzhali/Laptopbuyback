@@ -187,5 +187,5 @@ DEFAULT_FROM_EMAIL = (
 )
 EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '20'))
 # HTTPS email (recommended on Render free tier — SMTP ports 587/465 are blocked).
-BREVO_API_KEY = os.getenv('BREVO_API_KEY', '').strip()
+BREVO_API_KEY = (os.getenv('BREVO_API_KEY', '') or os.getenv('SENDINBLUE_API_KEY', '')).strip()
 RESEND_API_KEY = os.getenv('RESEND_API_KEY', '').strip()

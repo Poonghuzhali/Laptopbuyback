@@ -47,6 +47,13 @@ def send_otp_email(email, name, code):
         send_via_brevo(brevo_key, from_email, email, subject, text_body, html_body)
         return
 
+    if not settings.DEBUG and not brevo_key and not resend_key:
+        raise MailError(
+            'OTP email is not configured for production. On Render → lappify-api → Environment, set BREVO_API_KEY '
+            '(Brevo API key, starts with xkeysib-) and DEFAULT_FROM_EMAIL (sender verified in Brevo → Senders), then redeploy. '
+            'Gmail SMTP does not work on Render’s free plan.'
+        )
+
     if resend_key:
         if not from_email:
             raise MailError(

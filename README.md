@@ -91,6 +91,8 @@ New vendor registration sends a **6-digit code by email**.
    - `BREVO_API_KEY` = your `xkeysib-…` key (paste once in Render only — never commit it to git)
    - `DEFAULT_FROM_EMAIL` = same verified sender (e.g. `Vetri Buyback <you@yourdomain.com>`)
 4. Deploy the latest API code and redeploy **lappify-api**.
+5. Confirm: `GET https://lappify-api.onrender.com/api/health/` should return `"otp_delivery": "brevo"` (not `smtp` or `unconfigured`).
+6. Rebuild the Android APK after mobile URL fixes: `cd lappify-mobile && npx eas-cli build -p android --profile preview`.
 
 **Local development:** add `BREVO_API_KEY` and `DEFAULT_FROM_EMAIL` to `backend/.env`, or keep Gmail SMTP and leave `BREVO_API_KEY` empty.
 

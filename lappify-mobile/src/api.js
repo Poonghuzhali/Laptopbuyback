@@ -7,6 +7,9 @@ import { getItem, setItem } from './storage';
 let authToken = '';
 let baseOverride = '';
 
+const PRODUCTION_API_URL = 'https://lappify-api.onrender.com';
+const PRODUCTION_ADMIN_URL = 'https://lappify-web.onrender.com';
+
 function localDevApiUrl() {
   const hostUri = Constants.expoGoConfig?.debuggerHost || Constants.expoConfig?.hostUri || '';
   const host = hostUri.split(':')[0];
@@ -18,13 +21,19 @@ function localDevApiUrl() {
 function configuredApiUrl() {
   const fromExtra = Constants.expoConfig?.extra?.apiUrl || '';
   const fromEnv = process.env.EXPO_PUBLIC_API_URL || '';
-  return (fromExtra || fromEnv).replace(/\/$/, '');
+  const direct = (fromExtra || fromEnv).replace(/\/$/, '');
+  if (direct) return direct;
+  if (!__DEV__) return PRODUCTION_API_URL;
+  return '';
 }
 
 function configuredAdminUrl() {
   const fromExtra = Constants.expoConfig?.extra?.adminUrl || '';
   const fromEnv = process.env.EXPO_PUBLIC_ADMIN_URL || '';
-  return (fromExtra || fromEnv).replace(/\/$/, '');
+  const direct = (fromExtra || fromEnv).replace(/\/$/, '');
+  if (direct) return direct;
+  if (!__DEV__) return PRODUCTION_ADMIN_URL;
+  return '';
 }
 
 export async function initApiBase() {

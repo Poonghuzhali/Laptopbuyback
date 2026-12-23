@@ -1,4 +1,8 @@
 /** @type {import('expo/config').ExpoConfig} */
+
+const DEFAULT_API_URL = 'https://lappify-api.onrender.com';
+const DEFAULT_ADMIN_URL = 'https://lappify-web.onrender.com';
+
 export default {
   expo: {
     name: 'Vetri Buyback',
@@ -26,8 +30,8 @@ export default {
     },
     plugins: ['expo-secure-store', 'expo-font'],
     extra: {
-      apiUrl: process.env.EXPO_PUBLIC_API_URL ?? '',
-      adminUrl: process.env.EXPO_PUBLIC_ADMIN_URL ?? '',
+      apiUrl: (process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_URL).replace(/\/$/, ''),
+      adminUrl: (process.env.EXPO_PUBLIC_ADMIN_URL || DEFAULT_ADMIN_URL).replace(/\/$/, ''),
       eas: {
         projectId: '880ac9fa-f59d-4aa5-91de-f561a96fe14a',
       },

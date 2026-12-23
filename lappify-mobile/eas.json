@@ -6,6 +6,10 @@
   "build": {
     "preview": {
       "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://lappify-api.onrender.com",
+        "EXPO_PUBLIC_ADMIN_URL": "https://lappify-web.onrender.com"
+      },
       "android": {
         "buildType": "apk"
       }
